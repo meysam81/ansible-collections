@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.0](https://github.com/meysam81/ansible-collections/compare/v1.14.7...v1.15.0) (2026-11-29)
+
+
+### Features
+
+* **nbde_hcloud_convert:** fresh-host mode, first-boot wait, Tang reachability before downtime ([#151](https://github.com/meysam81/ansible-collections/issues/151)) ([6de9307](https://github.com/meysam81/ansible-collections/commit/6de9307bc78a851491080196170ea6b440139be2))
+* **ssh_ca_trust:** certificate trust, per-user CA binding, break-glass keys, dead-man rollback ([#138](https://github.com/meysam81/ansible-collections/issues/138)) ([764bdea](https://github.com/meysam81/ansible-collections/commit/764bdea8cacf962d1f578423209f802375881596))
+
 ## [1.14.7](https://github.com/meysam81/ansible-collections/compare/v1.14.6...v1.14.7) (2026-11-24)
 
 
