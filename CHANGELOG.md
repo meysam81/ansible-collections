@@ -1,5 +1,76 @@
 # Changelog
 
+## [1.14.7](https://github.com/meysam81/ansible-collections/compare/v1.14.6...v1.14.7) (2026-11-24)
+
+
+### Features
+
+* **restic_backup:** several backup jobs per host, pre-backup commands, failure hook ([#162](https://github.com/meysam81/ansible-collections/issues/162)) ([3969eb3](https://github.com/meysam81/ansible-collections/commit/3969eb3ade11fc5d3aed3fe2b762c7ecec8f0a83))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#159](https://github.com/meysam81/ansible-collections/issues/159)) ([4ccb0ac](https://github.com/meysam81/ansible-collections/commit/4ccb0ac840038b59c7e89b8b77bb8d8f2bf469d2))
+
+## [1.14.6](https://github.com/meysam81/ansible-collections/compare/v1.14.5...v1.14.6) (2026-11-24)
+
+
+### Features
+
+* **redis:** Redis server role (loopback, password, AOF, no eviction by default) ([#161](https://github.com/meysam81/ansible-collections/issues/161)) ([5248cbe](https://github.com/meysam81/ansible-collections/commit/5248cbede1ad5efd328764afae267936079d90f2))
+
+
+### Miscellaneous Chores
+
+* prepare release 1.14.6 ([d56b49c](https://github.com/meysam81/ansible-collections/commit/d56b49c390d7342e79197762a80b3f2242a907f6))
+
+## [1.14.5](https://github.com/meysam81/ansible-collections/compare/v1.14.4...v1.14.5) (2026-11-11)
+
+
+### Bug Fixes
+
+* **nbde_hcloud_convert:** boolean conditionals for the server IPv4 and backup checks ([#149](https://github.com/meysam81/ansible-collections/issues/149)) ([dcae952](https://github.com/meysam81/ansible-collections/commit/dcae952fff11e715d308893b22ba10cf4496adb3))
+
+## [1.14.4](https://github.com/meysam81/ansible-collections/compare/v1.14.3...v1.14.4) (2026-11-11)
+
+
+### Features
+
+* **haproxy:** 3.4.7 by default; opt-in query-string redaction in logs ([#146](https://github.com/meysam81/ansible-collections/issues/146)) ([9f9ef2d](https://github.com/meysam81/ansible-collections/commit/9f9ef2d268c7390ec4e8cd4b9052b4f8fb47fb59))
+* **nbde_hcloud_convert:** convert a Hetzner Cloud host to a Tang-bound encrypted root ([#148](https://github.com/meysam81/ansible-collections/issues/148)) ([9b422b9](https://github.com/meysam81/ansible-collections/commit/9b422b948e98897aaffd1692b08e433fbcca9a44))
+
+
+### Miscellaneous Chores
+
+* prepare release 1.14.4 ([adc1a5d](https://github.com/meysam81/ansible-collections/commit/adc1a5d0683df2e13d34d6b9d1b75328a5a3280f))
+
+## [1.14.3](https://github.com/meysam81/ansible-collections/compare/v0.14.3...v1.14.3) (2026-11-09)
+
+
+### Miscellaneous Chores
+
+* prepare release 1.14.3 ([0f6f596](https://github.com/meysam81/ansible-collections/commit/0f6f596ac3569d1cfeced4b3df86a7c7664a15cf))
+
+## [0.14.3](https://github.com/meysam81/ansible-collections/compare/v1.14.2...v0.14.3) (2026-11-09)
+
+
+### Features
+
+* tang_server and nbde_client roles for network-bound disk encryption ([#144](https://github.com/meysam81/ansible-collections/issues/144)) ([eef01c2](https://github.com/meysam81/ansible-collections/commit/eef01c246059677fba1b097851f8079dcddba405))
+* **zot:** OCI registry and pull-through cache role ([#140](https://github.com/meysam81/ansible-collections/issues/140)) ([cf421a0](https://github.com/meysam81/ansible-collections/commit/cf421a0d378a70f1be312fa5f5c5c42d593e2b86))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#141](https://github.com/meysam81/ansible-collections/issues/141)) ([7e04d23](https://github.com/meysam81/ansible-collections/commit/7e04d23b1d02b59f46852b6f9cb9f6b85e020d15))
+
+## [1.14.2](https://github.com/meysam81/ansible-collections/compare/v1.14.1...v1.14.2) (2026-11-03)
+
+
+### Bug Fixes
+
+* **unattended_upgrades:** a reboot trigger and a recorded window outcome ([#137](https://github.com/meysam81/ansible-collections/issues/137)) ([4cd27b7](https://github.com/meysam81/ansible-collections/commit/4cd27b702973c2e12761aa000e968992d3a8a0fc))
+
 ## [1.14.1](https://github.com/meysam81/ansible-collections/compare/v1.14.0...v1.14.1) (2026-11-02)
 
 

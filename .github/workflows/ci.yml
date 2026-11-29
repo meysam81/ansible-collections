@@ -38,7 +38,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-trivy-db-
       - name: Run Trivy vulnerability scanner in fs mode
-        uses: aquasecurity/trivy-action@d2a0b60797ff03db6132bd4e2b293f9b37081297 # master
+        uses: aquasecurity/trivy-action@38b337fff0a2f984d5be173c99e3f633438167ec # master
         with:
           format: sarif
           ignore-unfixed: true
@@ -63,7 +63,7 @@ jobs:
       - id: roles
         name: Discover testable roles
         env:
-          EXCLUDE: cloudflare_ips coraza crowdsec_haproxy_bouncer golang lego haproxy_tls_certificate
+          EXCLUDE: cloudflare_ips coraza crowdsec_haproxy_bouncer golang lego haproxy_tls_certificate nbde_hcloud_convert
         run: |
           roles=$(find roles/ -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort \
             | while read -r role; do
@@ -80,11 +80,11 @@ jobs:
       contents: read
     services:
       prometheus:
-        image: prom/prometheus:v3.15.0
+        image: prom/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
         ports:
           - 9090:9090
       loki:
-        image: grafana/loki:3.7.8
+        image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
         ports:
           - 3100:3100
     strategy:
@@ -98,6 +98,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check ansible
         run: ansible --version
+      # The playbook deploys the reboot-if-required script but never runs it.
+      - name: Test the reboot-if-required script
+        if: matrix.role == 'unattended_upgrades'
+        run: tests/reboot-if-required.test.sh
+      # Renders the template, so it needs the python that ships ansible.
+      - name: Test the haproxy_config log format
+        if: matrix.role == 'haproxy_config'
+        run: |
+          py=$(head -1 "$(command -v ansible)" | sed 's/^#! *//; s/ .*//')
+          "$py" tests/haproxy_config_log_format_test.py -v
       - name: Cache Ansible collections
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -121,6 +131,38 @@ jobs:
           ansible-galaxy collection install ./
       - name: Ansible playbook
         run: ansible-playbook playbook.yml -i localhost.yml -t ${{ matrix.role }}
+      # Needs restic, which the role installs, and the python that ships ansible.
+      - name: Test the restic_backup jobs
+        if: matrix.role == 'restic_backup'
+        run: |
+          py=$(head -1 "$(command -v ansible)" | sed 's/^#! *//; s/ .*//')
+          "$py" tests/restic_backup_jobs_test.py -v
+      # Needs redis-server, which the role installs, and the python that ships ansible.
+      - name: Test the redis config rendering
+        if: matrix.role == 'redis'
+        run: |
+          py=$(head -1 "$(command -v ansible)" | sed 's/^#! *//; s/ .*//')
+          "$py" tests/redis_config_test.py -v
+
+  # nbde_hcloud_convert needs a real Hetzner Cloud server, so it is not in the
+  # role matrix (EXCLUDE above); its guard script and task contracts run here.
+  nbde-hcloud-convert:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Test the first-boot guard script
+        run: tests/nbde-first-boot-wait.test.sh
+      - name: Test the first-boot tasks
+        run: ansible-playbook tests/nbde-hcloud-convert-first-boot.yml
+      # The python that ships ansible has PyYAML.
+      - name: Test that no default is shadowed by a task result
+        run: |
+          py=$(head -1 "$(command -v ansible)" | sed 's/^#! *//; s/ .*//')
+          "$py" tests/nbde_hcloud_convert_names_test.py -v
 
   release-please:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

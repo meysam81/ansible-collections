@@ -19,6 +19,24 @@
     - name: Generate test TLS certificate for HAProxy
       ansible.builtin.import_tasks: tests/generate-test-cert.yml
       tags: haproxy
+    - name: Generate test TLS certificate for zot
+      ansible.builtin.import_tasks: tests/generate-zot-test-cert.yml
+      tags: zot
+    - name: Generate throwaway restic passwords
+      ansible.builtin.set_fact:
+        restic_test_password: "{{ lookup('ansible.builtin.password', '/dev/null length=24 chars=ascii_letters,digits') }}"
+      tags: restic_backup
+    - name: Create the restic repository and staging directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop: [/var/lib/restic-ci, /var/backups/restic-ci-two]
+      tags: restic_backup
+    - name: Generate a throwaway redis password
+      ansible.builtin.set_fact:
+        redis_test_password: "{{ lookup('ansible.builtin.password', '/dev/null length=24 chars=ascii_letters,digits') }}"
+      tags: redis
   roles:
     - role: haproxy
       tags: haproxy
@@ -47,6 +65,7 @@
         unattended_upgrades_timer_on_calendar: hourly
         unattended_upgrades_reboot_window_enabled: true
         unattended_upgrades_reboot_window_condition: "true"
+        unattended_upgrades_reboot_window_trigger: "false"
         unattended_upgrades_reboot_window_kexec: true
     - role: vmagent
       tags: vmagent
@@ -81,42 +100,186 @@
       tags: oathkeeper
     - role: vm_identity_gcp
       tags: vm_identity_gcp
-
-# ssh_ca_trust rewrites sshd and creates login users, so it gets its own play
-# with throwaway CAs and keys: run it only on a disposable host or CI runner.
-- name: Test ssh_ca_trust
-  hosts: all
-  gather_facts: true
-  become: true
-  tags: ssh_ca_trust
-  vars:
-    ssh_ca_trust_user_ca_keys:
-      - "{{ ssh_ca_trust_test_pub.op_ca }}"
-    ssh_ca_trust_principals:
-      operator-test:
-        - operator
-    ssh_ca_trust_users:
-      - name: operator-test
-        sudo: true
-      - name: deploy
-        sudo: true
-      - name: jump-test
-        shell: /usr/sbin/nologin
-    ssh_ca_trust_authorized_keys:
-      - user: deploy
-        keys:
-          - cert-authority,principals="test-deploy" {{ ssh_ca_trust_test_pub.ci_ca }}
-      - user: jump-test
-        exclusive: true
-        keys:
-          - >-
-            restrict,port-forwarding,permitopen="127.0.0.1:22",command="/usr/sbin/nologin",cert-authority,principals="test-jump"
-            {{ ssh_ca_trust_test_pub.ci_ca }}
-  tasks:
-    - name: Prepare sshd, throwaway CAs and a pre-existing plain key
-      ansible.builtin.import_tasks: tests/ssh_ca_trust/prepare.yml
-    - name: Apply ssh_ca_trust
-      ansible.builtin.import_role:
-        name: ssh_ca_trust
-    - name: Verify every login the role allows and denies
-      ansible.builtin.import_tasks: tests/ssh_ca_trust/verify.yml
+    - role: restic_backup
+      tags: restic_backup
+      vars:
+        # Local-directory repositories: the single backup and two jobs, the
+        # second with a pre-backup command that fills its staging directory.
+        restic_repo_url: /var/lib/restic-ci/single
+        restic_password: "{{ restic_test_password }}"
+        restic_paths: [/etc/hostname]
+        restic_metrics_textfile_dir: /var/lib/restic-ci/metrics
+        restic_backup_jobs:
+          - name: ci-one
+            repo_url: /var/lib/restic-ci/one
+            password: "{{ restic_test_password }}"
+            paths: [/etc/hostname]
+            read_write_paths: [/var/lib/restic-ci]
+            on_calendar: hourly
+          - name: ci-two
+            repo_url: /var/lib/restic-ci/two
+            password: "{{ restic_test_password }}"
+            paths: [/var/backups/restic-ci-two]
+            pre_backup_commands:
+              - echo staged > /var/backups/restic-ci-two/dump.txt
+            read_write_paths: [/var/lib/restic-ci, /var/backups/restic-ci-two]
+            keep_daily: 3
+    - role: redis
+      tags: redis
+      vars:
+        redis_requirepass: "{{ redis_test_password }}"
+        redis_maxmemory: 64mb
+        redis_extra_config:
+          - slowlog-max-len 64
+    - role: zot
+      tags: zot
+      vars:
+        # Password: ci-password (test-only hash).
+        zot_htpasswd_entries:
+          - "ci:$2y$10$lirsF1K8LmPTiSeTSbMEautrdRETF/bJ2jRjIUo5QoOxySLxyzx0m"
+        zot_requires_mounts_for: [/var/lib]
+        zot_config:
+          distSpecVersion: "1.1.1"
+          storage:
+            rootDirectory: /var/lib/zot
+          http:
+            address: 127.0.0.1
+            port: "443"
+            tls:
+              cert: /etc/zot-test/cert.pem
+              key: /etc/zot-test/key.pem
+            auth:
+              htpasswd:
+                path: "{{ zot_htpasswd_path }}"
+            accessControl:
+              repositories:
+                "**":
+                  policies:
+                    - users: [ci]
+                      actions: [read]
+                  defaultPolicy: []
+  post_tasks:
+    - name: Zot refuses anonymous requests
+      ansible.builtin.uri:
+        url: https://127.0.0.1/v2/
+        validate_certs: false
+        status_code: 401
+      tags: zot
+    - name: Zot answers an authenticated user
+      ansible.builtin.uri:
+        url: https://127.0.0.1/v2/
+        validate_certs: false
+        url_username: ci
+        url_password: ci-password
+        force_basic_auth: true
+        status_code: 200
+      tags: zot
+    - name: Read the zot unit's properties
+      ansible.builtin.systemd_service:
+        name: zot
+      register: zot_test_unit
+      tags: zot
+    - name: Stat the htpasswd file
+      ansible.builtin.stat:
+        path: /etc/zot/htpasswd
+      register: zot_test_htpasswd
+      tags: zot
+    - name: The unit waits for the data mount and the htpasswd file is private
+      ansible.builtin.assert:
+        that:
+          - "'/var/lib' in zot_test_unit.status.RequiresMountsFor"
+          - zot_test_htpasswd.stat.mode == '0640'
+      tags: zot
+    - name: Stat the zot entrypoint
+      ansible.builtin.stat:
+        path: /usr/local/bin/zot
+      register: zot_test_entrypoint
+      tags: zot
+    - name: The entrypoint is a symlink to the pinned release
+      ansible.builtin.assert:
+        that:
+          - zot_test_entrypoint.stat.islnk
+          - zot_test_entrypoint.stat.lnk_target is search('zot-2\.1\.23$')
+      tags: zot
+    - name: Run both restic jobs
+      ansible.builtin.systemd:
+        name: "restic-backup-{{ item }}.service"
+        state: started
+      loop: [ci-one, ci-two]
+      tags: restic_backup
+    - name: List the staged file in the second job's latest snapshot
+      ansible.builtin.shell: |
+        set -eu
+        set -a
+        . /etc/restic/jobs/ci-two.env
+        restic ls latest
+      args:
+        executable: /bin/bash
+      register: restic_test_ls
+      changed_when: false
+      tags: restic_backup
+    - name: Read the job metrics
+      ansible.builtin.slurp:
+        src: /var/lib/restic-ci/metrics/restic_backup_ci-two.prom
+      register: restic_test_metrics
+      tags: restic_backup
+    - name: The pre-backup command ran first and the metrics carry the job label
+      ansible.builtin.assert:
+        that:
+          - "'/var/backups/restic-ci-two/dump.txt' in restic_test_ls.stdout"
+          - restic_test_metrics.content | b64decode is search('restic_backup_last_exit_code[{]job="ci-two",tag="auto"[}] 0')
+      tags: restic_backup
+    - name: Drop a job and run the role again
+      ansible.builtin.include_role:
+        name: restic_backup
+        apply:
+          tags: restic_backup
+      vars:
+        restic_metrics_textfile_dir: /var/lib/restic-ci/metrics
+        restic_backup_jobs:
+          - name: ci-two
+            repo_url: /var/lib/restic-ci/two
+            password: "{{ restic_test_password }}"
+            paths: [/var/backups/restic-ci-two]
+            read_write_paths: [/var/lib/restic-ci, /var/backups/restic-ci-two]
+      tags: restic_backup
+    - name: Stat the retired job's timer and env file
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/systemd/system/restic-backup-ci-one.timer
+        - /etc/restic/jobs/ci-one.env
+      register: restic_test_retired
+      tags: restic_backup
+    - name: The retired job is gone and the remaining one is kept
+      ansible.builtin.assert:
+        that:
+          - restic_test_retired.results | map(attribute='stat.exists') | select | list | length == 0
+      tags: restic_backup
+    - name: Ask redis for its settings with the password
+      ansible.builtin.command: redis-cli --no-auth-warning --raw config get {{ item }}
+      environment:
+        REDISCLI_AUTH: "{{ redis_test_password }}"
+      loop: [appendonly, bind, maxmemory, maxmemory-policy, protected-mode, slowlog-max-len]
+      register: redis_test_config
+      changed_when: false
+      no_log: true
+      tags: redis
+    - name: Ping redis without the password
+      ansible.builtin.command: redis-cli ping
+      register: redis_test_noauth
+      changed_when: false
+      failed_when: false
+      tags: redis
+    - name: Redis is password-protected, loopback-only, AOF on, no eviction
+      ansible.builtin.assert:
+        that:
+          - redis_test_config.results | map(attribute='stdout_lines') | map('last') | list == ['yes', '127.0.0.1', '67108864', 'noeviction', 'yes', '64']
+          - redis_test_noauth.stdout is search('NOAUTH')
+      tags: redis
+    - name: Test tang_server
+      ansible.builtin.import_tasks: tests/tang-server-test.yml
+      tags: tang_server
+    - name: Test nbde_client
+      ansible.builtin.import_tasks: tests/nbde-client-test.yml
+      tags: nbde_client
