@@ -13,6 +13,33 @@
     name: ssh
     state: started
 
+# verify.yml gets refused on purpose several times in a row. OpenSSH 9.8+
+# penalises the source for that and then drops every connection from it for
+# a while, the allowed ones too (four refusals are enough with the defaults).
+- name: Read the effective sshd configuration before the role runs
+  ansible.builtin.command:
+    argv:
+      - sshd
+      - -T
+  changed_when: false
+  register: ssh_ca_trust_test_sshd_before
+
+- name: Exempt the loopback addresses from sshd's per-source penalties
+  ansible.builtin.copy:
+    content: "PerSourcePenaltyExemptList 127.0.0.1,::1\n"
+    dest: /etc/ssh/sshd_config.d/00-ssh-ca-trust-test.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: ssh_ca_trust_test_sshd_before.stdout is search('^persourcepenalties ', multiline=True)
+  register: ssh_ca_trust_test_exempt
+
+- name: Restart ssh with the exemption
+  ansible.builtin.systemd:
+    name: ssh
+    state: restarted
+  when: ssh_ca_trust_test_exempt is changed
+
 - name: Wait for sshd on 127.0.0.1:22
   ansible.builtin.wait_for:
     host: 127.0.0.1
