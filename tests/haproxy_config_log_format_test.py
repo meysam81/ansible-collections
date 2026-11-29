@@ -159,6 +159,11 @@ class LogFormat(unittest.TestCase):
             line.startswith('log-format "${HAPROXY_HTTP_LOG_FMT} req_hdrs:')
         )
 
+    def test_rate_table_type(self):
+        table = "    stick-table type %s size 100k expire 30s store http_req_rate("
+        self.assertIn(table % "ip", render())
+        self.assertIn(table % "ipv6", render(haproxy_rate_limit_table_type="ipv6"))
+
     def test_haproxy_accepts_both(self):
         for overrides in ({}, {"haproxy_log_redact_query": True}):
             with self.subTest(overrides):

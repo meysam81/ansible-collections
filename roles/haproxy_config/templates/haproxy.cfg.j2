@@ -201,7 +201,7 @@ frontend web
 
 {% if haproxy_rate_limiting_enabled %}
     # --- Rate limiting ---
-    stick-table type ip size 100k expire 30s store http_req_rate({{ haproxy_rate_limit_http_req_period }}s),http_err_rate({{ haproxy_rate_limit_http_req_period }}s),conn_rate({{ haproxy_rate_limit_conn_period }}s),conn_cur,gpc0,gpc0_rate({{ haproxy_rate_limit_api_period }}s)
+    stick-table type {{ haproxy_rate_limit_table_type }} size 100k expire 30s store http_req_rate({{ haproxy_rate_limit_http_req_period }}s),http_err_rate({{ haproxy_rate_limit_http_req_period }}s),conn_rate({{ haproxy_rate_limit_conn_period }}s),conn_cur,gpc0,gpc0_rate({{ haproxy_rate_limit_api_period }}s)
     http-request track-sc0 src
     http-request return status 429 if { sc_http_req_rate(0) gt {{ haproxy_rate_limit_http_req_count }} }
     http-request return status 429 if { sc_conn_rate(0) gt {{ haproxy_rate_limit_conn_count }} }
