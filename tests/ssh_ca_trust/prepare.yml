@@ -34,7 +34,8 @@
   when: ssh_ca_trust_test_sshd_before.stdout is search('^persourcepenalties ', multiline=True)
   register: ssh_ca_trust_test_exempt
 
-- name: Restart ssh with the exemption
+# Not a handler: the logins right below need the exemption in effect.
+- name: Restart ssh with the exemption # noqa: no-handler
   ansible.builtin.systemd:
     name: ssh
     state: restarted

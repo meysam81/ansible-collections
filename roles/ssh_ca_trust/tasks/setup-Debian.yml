@@ -67,13 +67,17 @@
     hidden: true
   register: ssh_ca_trust_principals_found
 
-# Debian's default AuthorizedKeysFile also reads authorized_keys2.
-- name: Find the locked users' authorized_keys
+# Debian's default AuthorizedKeysFile also reads authorized_keys2, so a key
+# left there would outlive a lock or an exclusive authorized_keys.
+- name: Find the key files to empty
   ansible.builtin.stat:
     path: "{{ ansible_facts.getent_passwd[item.0][4] }}/.ssh/{{ item.1 }}"
   loop: >-
-    {{ ssh_ca_trust_locked_users | select('in', ansible_facts.getent_passwd)
-       | product(['authorized_keys', 'authorized_keys2']) | list }}
+    {{ (ssh_ca_trust_locked_users | select('in', ansible_facts.getent_passwd)
+        | product(['authorized_keys', 'authorized_keys2']) | list)
+       + (ssh_ca_trust_authorized_keys | selectattr('exclusive', 'defined')
+          | selectattr('exclusive', 'truthy', convert_bool=true) | map(attribute='user')
+          | product(['authorized_keys2']) | list) }}
   register: ssh_ca_trust_locked_keys_stat
 
 - name: Work out the files to write and remove
@@ -277,7 +281,7 @@
       when: not (item.0.exclusive | default(false) | bool)
       register: ssh_ca_trust_lines_result
 
-    - name: Empty the locked users' authorized_keys
+    - name: Empty the locked users' key files and exclusive users' authorized_keys2
       ansible.builtin.template:
         src: lines.j2
         dest: "{{ item }}"

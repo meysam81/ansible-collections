@@ -162,7 +162,8 @@ Match User jump
 - Keep a working way in (a static key, or a break-glass key in `root`'s
   `authorized_keys`) until a certificate login has been proven on the host.
 - Non-exclusive `authorized_keys` entries never remove lines; use
-  `exclusive: true` to retire old keys.
+  `exclusive: true` to retire old keys. It also empties the user's
+  `authorized_keys2`, which Debian's sshd reads too.
 - `--check` works on hosts where every listed user already exists.
 - sshd must include `/etc/ssh/sshd_config.d/*.conf` (the Debian and Ubuntu
   default) and no earlier file may set the three keywords; the role checks
@@ -172,7 +173,7 @@ Match User jump
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ssh_ca_trust_authorized_keys` | `[]` | `[{user, keys: [line, ...], exclusive: false}]`; `exclusive` renders the whole file, otherwise each line is added. |
+| `ssh_ca_trust_authorized_keys` | `[]` | `[{user, keys: [line, ...], exclusive: false}]`; `exclusive` renders the whole file and empties `authorized_keys2`, otherwise each line is added. |
 | `ssh_ca_trust_locked_users` | `[]` | Existing users to lock out: password locked, `nologin`, `authorized_keys` emptied. Missing users are skipped. |
 | `ssh_ca_trust_principals` | `{}` | Required. `{user: [principal, ...]}`, one principals file per user; unlisted users' files are removed. |
 | `ssh_ca_trust_revoked_keys` | `[]` | Lines of `revoked_keys` (`RevokedKeys`). The file always exists. |

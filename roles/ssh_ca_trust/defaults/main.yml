@@ -19,9 +19,9 @@ ssh_ca_trust_principals: {}
 ssh_ca_trust_users: []
 
 # authorized_keys lines per user: [{user, keys: [line, ...], exclusive: false}].
-# exclusive: true renders the whole file from keys (break-glass root keys, or a
-# user whose only key is a CA binding); otherwise each line is added and
-# every other line is kept. Bind a CA to one user here, never in user_ca_keys:
+# exclusive: true renders the whole file from keys and empties authorized_keys2
+# (break-glass root keys, or a user whose only key is a CA binding); otherwise
+# each line is added and every other line is kept. Bind a CA to one user here, never in user_ca_keys:
 #   cert-authority,principals="deploy" ssh-ed25519 AAAA... ci-ca
 ssh_ca_trust_authorized_keys: []
 
