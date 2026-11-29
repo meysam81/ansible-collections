@@ -131,3 +131,33 @@
   ansible.builtin.script:
     cmd: "{{ playbook_dir }}/tests/ssh_ca_trust/try-login.sh {{ ssh_ca_trust_test_tmp.path }}/plain plain-test"
   changed_when: false
+
+# A user whose keys the role renders exclusively. Its old key sits in both
+# files Debian's sshd reads and must stop working from either.
+- name: Create the exclusive-key user
+  ansible.builtin.user:
+    name: exclusive-test
+    shell: /bin/bash
+  register: ssh_ca_trust_test_exclusive_user
+
+- name: Create the exclusive-key user's .ssh
+  ansible.builtin.file:
+    path: "{{ ssh_ca_trust_test_exclusive_user.home }}/.ssh"
+    state: directory
+    owner: exclusive-test
+    mode: "0700"
+
+- name: Authorize the plain key in authorized_keys and authorized_keys2
+  ansible.builtin.copy:
+    content: "{{ ssh_ca_trust_test_pub.plain }}\n"
+    dest: "{{ ssh_ca_trust_test_exclusive_user.home }}/.ssh/{{ item }}"
+    owner: exclusive-test
+    mode: "0600"
+  loop:
+    - authorized_keys
+    - authorized_keys2
+
+- name: Log in as the exclusive-key user before the role runs
+  ansible.builtin.script:
+    cmd: "{{ playbook_dir }}/tests/ssh_ca_trust/try-login.sh {{ ssh_ca_trust_test_tmp.path }}/plain exclusive-test"
+  changed_when: false

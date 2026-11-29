@@ -89,6 +89,10 @@
       key: plain
       user: plain-test
       expect: success
+    - name: old plain key -> exclusive-test (it was in authorized_keys and authorized_keys2)
+      key: plain
+      user: exclusive-test
+      expect: denied
 
 - name: Assert each login
   ansible.builtin.assert:

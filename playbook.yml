@@ -308,6 +308,9 @@
       - user: deploy
         keys:
           - cert-authority,principals="test-deploy" {{ ssh_ca_trust_test_pub.ci_ca }}
+      - user: exclusive-test
+        exclusive: true
+        keys: []
       - user: jump-test
         exclusive: true
         keys:
