@@ -192,6 +192,14 @@ haproxy_rate_limit_concurrent: 20
 haproxy_rate_limit_api_period: 60
 haproxy_rate_limit_api_count: 200
 haproxy_rate_limit_api_path_prefix: "/api/"
+# stick-table key type of the main rate table. HAProxy's manual says "ip"
+# "should be avoided in favor of a more explicit one such as "ipv4" or "ipv6"":
+# in 3.2 it is an alias of "ipv4" and a future version will make it "ipv6"
+# (`stick-table`, argument `type`). With an "ipv6" table the `src` fetch maps
+# IPv4 addresses "to their IPv6 equivalent, according to RFC 4291" (`src`).
+# https://docs.haproxy.org/3.2/configuration.html. The default stays "ip" so
+# existing deployments render unchanged.
+haproxy_rate_limit_table_type: ip
 
 # ── Security headers (only when haproxy_security_headers_enabled) ───
 haproxy_csp: >-

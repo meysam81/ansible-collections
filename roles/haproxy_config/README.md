@@ -256,6 +256,7 @@ HAProxy with full config management, TLS, and security headers
   - [haproxy_rate_limit_conn_period](#haproxy_rate_limit_conn_period)
   - [haproxy_rate_limit_http_req_count](#haproxy_rate_limit_http_req_count)
   - [haproxy_rate_limit_http_req_period](#haproxy_rate_limit_http_req_period)
+  - [haproxy_rate_limit_table_type](#haproxy_rate_limit_table_type)
   - [haproxy_rate_limiting_enabled](#haproxy_rate_limiting_enabled)
   - [haproxy_referrer_policy](#haproxy_referrer_policy)
   - [haproxy_routes](#haproxy_routes)
@@ -845,6 +846,14 @@ haproxy_rate_limit_http_req_count: 100
 
 ```YAML
 haproxy_rate_limit_http_req_period: 10
+```
+
+### haproxy_rate_limit_table_type
+
+#### Default value
+
+```YAML
+haproxy_rate_limit_table_type: ip
 ```
 
 ### haproxy_rate_limiting_enabled
