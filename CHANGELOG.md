@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/meysam81/ansible-collections/compare/v1.15.0...v1.16.0) (2026-12-02)
+
+
+### Features
+
+* **haproxy_config:** configurable stick-table type for the main rate table ([#166](https://github.com/meysam81/ansible-collections/issues/166)) ([75eeeb4](https://github.com/meysam81/ansible-collections/commit/75eeeb49e56747488fa04dc1d9a9f81be6514477))
+
 ## [1.15.0](https://github.com/meysam81/ansible-collections/compare/v1.14.7...v1.15.0) (2026-11-29)
 
 
