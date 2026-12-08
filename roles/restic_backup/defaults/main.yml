@@ -29,7 +29,9 @@ restic_paths: []
 restic_exclude_patterns: []
 
 # Retention policy. Pruned via `restic forget --prune` after each successful
-# backup run. Set any of these to 0 to disable that bucket.
+# backup run. Set any of these to 0 to disable that bucket. Hourly is opt-in
+# (0): it only matters when the backup runs more than once a day.
+restic_keep_hourly: 0
 restic_keep_daily: 7
 restic_keep_weekly: 4
 restic_keep_monthly: 12
@@ -78,8 +80,8 @@ restic_metrics_textfile_dir: ""
 #   read_write_paths      Optional list of directories the pre-backup commands
 #                         write to (staging dirs). The unit is otherwise
 #                         read-only (ProtectSystem=strict), so they must exist.
-#   exclude_patterns, keep_daily, keep_weekly, keep_monthly, keep_yearly, tag,
-#   aws_access_key_id, aws_secret_access_key, extra_env
+#   exclude_patterns, keep_hourly, keep_daily, keep_weekly, keep_monthly,
+#   keep_yearly, tag, aws_access_key_id, aws_secret_access_key, extra_env
 #                         Optional, each falls back to the role variable of the
 #                         same meaning (restic_exclude_patterns, ...).
 # Passwords and keys live in the 0600 env file and are never logged.
