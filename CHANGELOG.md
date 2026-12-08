@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.1](https://github.com/meysam81/ansible-collections/compare/v1.15.0...v1.15.1) (2026-12-08)
+
+
+### Features
+
+* **haproxy_config:** configurable stick-table type for the main rate table ([#166](https://github.com/meysam81/ansible-collections/issues/166)) ([75eeeb4](https://github.com/meysam81/ansible-collections/commit/75eeeb49e56747488fa04dc1d9a9f81be6514477))
+* **restic_backup:** optional hourly retention (restic_keep_hourly, per-job keep_hourly) ([#173](https://github.com/meysam81/ansible-collections/issues/173)) ([ffa8f62](https://github.com/meysam81/ansible-collections/commit/ffa8f623927a24ccbed870b435fc6dff0c0b5d45))
+
 ## [1.15.0](https://github.com/meysam81/ansible-collections/compare/v1.14.7...v1.15.0) (2026-11-29)
 
 
