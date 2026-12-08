@@ -2,6 +2,7 @@
 {% set _tag = (_job.tag | default(restic_snapshot_tag)) if _job else restic_snapshot_tag %}
 {% set _paths = _job.paths if _job else restic_paths %}
 {% set _exclude = (_job.exclude_patterns | default(restic_exclude_patterns)) if _job else restic_exclude_patterns %}
+{% set _hourly = (_job.keep_hourly | default(restic_keep_hourly)) if _job else restic_keep_hourly %}
 {% set _daily = (_job.keep_daily | default(restic_keep_daily)) if _job else restic_keep_daily %}
 {% set _weekly = (_job.keep_weekly | default(restic_keep_weekly)) if _job else restic_keep_weekly %}
 {% set _monthly = (_job.keep_monthly | default(restic_keep_monthly)) if _job else restic_keep_monthly %}
@@ -68,6 +69,9 @@ restic backup \
 
 restic forget \
   --tag {{ _tag | quote }} \
+{% if _hourly | int > 0 %}
+  --keep-hourly {{ _hourly }} \
+{% endif %}
 {% if _daily | int > 0 %}
   --keep-daily {{ _daily }} \
 {% endif %}

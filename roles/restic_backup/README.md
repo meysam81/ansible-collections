@@ -63,9 +63,9 @@ Per job the role deploys:
   `restic-backup-<name>.timer`.
 
 A job takes the same optional keys as the role-level variables of the same
-meaning (`exclude_patterns`, `keep_daily`, `keep_weekly`, `keep_monthly`,
-`keep_yearly`, `tag`, `aws_access_key_id`, `aws_secret_access_key`,
-`extra_env`) and falls back to them when a key is absent. `on_calendar` falls
+meaning (`exclude_patterns`, `keep_hourly`, `keep_daily`, `keep_weekly`,
+`keep_monthly`, `keep_yearly`, `tag`, `aws_access_key_id`,
+`aws_secret_access_key`, `extra_env`) and falls back to them when a key is absent. `on_calendar` falls
 back to `restic_backup_on_calendar`.
 
 Behaviour worth knowing:
@@ -148,6 +148,7 @@ Encrypted, deduplicated backups via restic on a systemd timer with retention and
   - [restic_extra_env](#restic_extra_env)
   - [restic_init_if_missing](#restic_init_if_missing)
   - [restic_keep_daily](#restic_keep_daily)
+  - [restic_keep_hourly](#restic_keep_hourly)
   - [restic_keep_monthly](#restic_keep_monthly)
   - [restic_keep_weekly](#restic_keep_weekly)
   - [restic_keep_yearly](#restic_keep_yearly)
@@ -286,6 +287,14 @@ restic_init_if_missing: true
 
 ```YAML
 restic_keep_daily: 7
+```
+
+### restic_keep_hourly
+
+#### Default value
+
+```YAML
+restic_keep_hourly: 0
 ```
 
 ### restic_keep_monthly

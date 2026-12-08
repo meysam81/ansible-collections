@@ -151,6 +151,35 @@ class JobScript(unittest.TestCase):
         self.assertNotIn("--keep-yearly", out)
         self.assertIn("--tag t \\\n  --host", out)
 
+    def test_hourly_absent_by_default(self):
+        self.assertNotIn("--keep-hourly", render("restic-backup.sh.j2", **PLAIN))
+        self.assertNotIn("--keep-hourly", render("restic-backup.sh.j2", job=job()))
+
+    def test_job_keep_hourly(self):
+        out = render("restic-backup.sh.j2", job=job(keep_hourly=24))
+        self.assertIn(
+            "--keep-hourly 24 \\\n  --keep-daily 7 \\\n  --keep-weekly 4 \\\n"
+            "  --keep-monthly 12",
+            out,
+        )
+
+    def test_role_keep_hourly_and_job_override(self):
+        self.assertIn(
+            "--keep-hourly 6",
+            render("restic-backup.sh.j2", restic_keep_hourly=6, **PLAIN),
+        )
+        self.assertIn(
+            "--keep-hourly 6",
+            render("restic-backup.sh.j2", job=job(), restic_keep_hourly=6),
+        )
+        self.assertNotIn(
+            "--keep-hourly",
+            render("restic-backup.sh.j2", job=job(keep_hourly=0), restic_keep_hourly=6),
+        )
+        self.assertIn(
+            "--keep-hourly 24", render("restic-backup.sh.j2", job=job(keep_hourly="24"))
+        )
+
     def test_metrics_carry_the_job_label(self):
         out = render("restic-backup.sh.j2", job=job(), restic_metrics_textfile_dir="/m")
         self.assertIn(

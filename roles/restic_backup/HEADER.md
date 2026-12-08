@@ -63,9 +63,9 @@ Per job the role deploys:
   `restic-backup-<name>.timer`.
 
 A job takes the same optional keys as the role-level variables of the same
-meaning (`exclude_patterns`, `keep_daily`, `keep_weekly`, `keep_monthly`,
-`keep_yearly`, `tag`, `aws_access_key_id`, `aws_secret_access_key`,
-`extra_env`) and falls back to them when a key is absent. `on_calendar` falls
+meaning (`exclude_patterns`, `keep_hourly`, `keep_daily`, `keep_weekly`,
+`keep_monthly`, `keep_yearly`, `tag`, `aws_access_key_id`,
+`aws_secret_access_key`, `extra_env`) and falls back to them when a key is absent. `on_calendar` falls
 back to `restic_backup_on_calendar`.
 
 Behaviour worth knowing:
