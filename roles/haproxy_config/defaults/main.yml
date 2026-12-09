@@ -304,6 +304,20 @@ haproxy_alt_svc_enabled: true
 # build that knows `%HPO` (2.6 and newer; this role already needs >= 3.0
 # for `ocsp-update.mode`). Default false keeps the log line byte-identical.
 haproxy_log_redact_query: false
+# Request headers whose values are replaced by `[redacted]` in the `req_hdrs`
+# dump of the access log (names are kept, matching is case-insensitive). Extend
+# the list for headers that identify a resource or a person, such as
+# `If-None-Match` when entity tags are derived from private identifiers. Names
+# are placed in a regular expression unescaped, so each must match
+# `^[A-Za-z0-9-]+$` and the list must not be empty; the role asserts both. The
+# default keeps the log line byte-identical. Setting the variable replaces the
+# list: repeat the defaults you want to keep.
+haproxy_log_redact_headers:
+  - Authorization
+  - Proxy-Authorization
+  - Cookie
+  - Set-Cookie
+  - X-Api-Key
 
 # ── Escape hatches (raw lines injected into sections) ───────────────
 haproxy_global_extra: []

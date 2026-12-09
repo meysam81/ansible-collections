@@ -24,7 +24,8 @@ Defaults are tuned for production-grade public exposure:
 - **Rate limiting default-on** with conservative per-IP burst limits.
 - **No credentials in the request log:** the `req_hdrs` header dump in the
   access log replaces the values of `Authorization`, `Proxy-Authorization`,
-  `Cookie`, `Set-Cookie` and `X-Api-Key` with `[redacted]` (names are kept).
+  `Cookie`, `Set-Cookie` and `X-Api-Key` with `[redacted]` (names are kept;
+  the list is `haproxy_log_redact_headers`).
 - **TLS handshakes are bounded** (`haproxy_timeout_client_hs`, 10s): a peer
   that opens a connection and never completes the handshake cannot hold a
   connection slot for the whole client timeout.
@@ -149,6 +150,30 @@ fields stay as they are. Headers that repeat the URL, such as `Referer`, still
 appear in `req_hdrs`. `%HPO` needs HAProxy 2.6 or newer; the role already
 needs 3.0 or newer for OCSP stapling.
 
+### Redacted request headers in the access log
+
+The `req_hdrs` dump replaces the value of each header named in
+`haproxy_log_redact_headers` with `[redacted]`; names stay, matching is
+case-insensitive. The default is `Authorization`, `Proxy-Authorization`,
+`Cookie`, `Set-Cookie` and `X-Api-Key`, and the rendered config is unchanged
+for it. Setting the variable replaces the list, so repeat the defaults you
+want to keep and add the extra names, for example `If-None-Match` when entity
+tags are derived from private identifiers:
+
+```yaml
+haproxy_log_redact_headers:
+  - Authorization
+  - Proxy-Authorization
+  - Cookie
+  - Set-Cookie
+  - X-Api-Key
+  - If-None-Match
+```
+
+Names are placed unescaped in a regular expression, so the role fails before
+rendering unless the list is non-empty and every name matches
+`^[A-Za-z0-9-]+$`.
+
 ### Stats
 
 The stats/Prometheus frontend (`/metrics`, `/stats`) binds loopback only by
@@ -242,6 +267,7 @@ HAProxy with full config management, TLS, and security headers
   - [haproxy_hsts_preload](#haproxy_hsts_preload)
   - [haproxy_inline_responders](#haproxy_inline_responders)
   - [haproxy_listen_sections](#haproxy_listen_sections)
+  - [haproxy_log_redact_headers](#haproxy_log_redact_headers)
   - [haproxy_log_redact_query](#haproxy_log_redact_query)
   - [haproxy_maxconn](#haproxy_maxconn)
   - [haproxy_maxrewrite](#haproxy_maxrewrite)
@@ -734,6 +760,19 @@ haproxy_inline_responders: []
 
 ```YAML
 haproxy_listen_sections: []
+```
+
+### haproxy_log_redact_headers
+
+#### Default value
+
+```YAML
+haproxy_log_redact_headers:
+  - Authorization
+  - Proxy-Authorization
+  - Cookie
+  - Set-Cookie
+  - X-Api-Key
 ```
 
 ### haproxy_log_redact_query
