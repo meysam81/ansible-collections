@@ -122,7 +122,10 @@ frontend web
     # expression: `\\` reaches the regex engine as `\`, `\1` is a backref.
     # Nothing captures txn.resp_hdrs, so resp_hdrs logs empty; any future
     # capture of `res.hdrs` must go through the same regsub.
-    http-request set-var(txn.req_hdrs) "req.hdrs,regsub('(^|\\n)((Authorization|Proxy-Authorization|Cookie|Set-Cookie|X-Api-Key):)[^\\r\\n]*','\\1\\2 [redacted]',gi)"
+{# The names come from haproxy_log_redact_headers, validated against
+   `^[A-Za-z0-9-]+$` by tasks/main.yml: no regex metacharacter and no quote
+   can end up in the single-quoted regex, so they need no escaping. #}
+    http-request set-var(txn.req_hdrs) "req.hdrs,regsub('(^|\\n)(({{ haproxy_log_redact_headers | join('|') }}):)[^\\r\\n]*','\\1\\2 [redacted]',gi)"
 {% if haproxy_log_redact_query %}
     # Stock HTTP format with the request split into quoted method / path /
     # version: %HPO is the path without host or query string, so tokens or

@@ -46,6 +46,27 @@ def render(**overrides):
     return templar.template(trust_as_template(src))
 
 
+def role_asserts_pass(task_name, **overrides):
+    """Evaluate every `that` condition of a tasks/main.yml assert, as Ansible does."""
+    loader = DataLoader()
+    variables = loader.load_from_file(str(ROLES / "haproxy_config/defaults/main.yml"))
+    variables.update(overrides)
+    templar = Templar(loader=loader, variables=variables)
+    tasks = loader.load_from_file(str(ROLES / "haproxy_config/tasks/main.yml"))
+    (task,) = [t for t in tasks if t.get("name") == task_name]
+    return all(
+        templar.template(trust_as_template("{{ (%s) | bool }}" % cond)) is True
+        for cond in task["ansible.builtin.assert"]["that"]
+    )
+
+
+def render_defaults():
+    defaults = DataLoader().load_from_file(
+        str(ROLES / "haproxy_config/defaults/main.yml")
+    )
+    return defaults["haproxy_log_redact_headers"]
+
+
 def log_format_lines(cfg):
     return [
         ln.strip() for ln in cfg.splitlines() if ln.strip().startswith("log-format")
@@ -153,6 +174,40 @@ class LogFormat(unittest.TestCase):
                     ),
                 )
 
+    def test_redact_headers_default_alternation(self):
+        names = "Authorization|Proxy-Authorization|Cookie|Set-Cookie|X-Api-Key"
+        self.assertIn(f"(^|\\\\n)(({names}):)", render())
+
+    def test_redact_headers_extended(self):
+        names = "Authorization|Proxy-Authorization|Cookie|Set-Cookie|X-Api-Key|If-None-Match"
+        cfg = render(haproxy_log_redact_headers=[*render_defaults(), "If-None-Match"])
+        (line,) = [ln for ln in cfg.splitlines() if "set-var(txn.req_hdrs)" in ln]
+        self.assertIn(f"(^|\\\\n)(({names}):)", line)
+        self.assertIn("[redacted]", line)
+
+    def test_redact_headers_validation(self):
+        task = "Assert the redacted log headers are plain header names"
+        for ok in (["Cookie"], ["If-None-Match", "X-Api-Key"], render_defaults()):
+            with self.subTest(ok=ok):
+                self.assertTrue(role_asserts_pass(task, haproxy_log_redact_headers=ok))
+        for bad in (
+            [],
+            "Cookie",
+            {"Cookie": 1},
+            ["X Bad"],
+            ["a|b"],
+            ["Cookie)"],
+            ["it's"],
+            ["Cookie\n"],
+            [""],
+            [1],
+            ["Cookie", None],
+        ):
+            with self.subTest(bad=bad):
+                self.assertFalse(
+                    role_asserts_pass(task, haproxy_log_redact_headers=bad)
+                )
+
     def test_default_keeps_stock_format(self):
         (line,) = log_format_lines(render())
         self.assertTrue(
@@ -165,7 +220,11 @@ class LogFormat(unittest.TestCase):
         self.assertIn(table % "ipv6", render(haproxy_rate_limit_table_type="ipv6"))
 
     def test_haproxy_accepts_both(self):
-        for overrides in ({}, {"haproxy_log_redact_query": True}):
+        for overrides in (
+            {},
+            {"haproxy_log_redact_query": True},
+            {"haproxy_log_redact_headers": [*render_defaults(), "If-None-Match"]},
+        ):
             with self.subTest(overrides):
                 res = haproxy_check(render(**overrides))
                 if res is None:

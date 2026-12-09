@@ -7,6 +7,20 @@
       Either haproxy_backends or haproxy_inline_responders must be non-empty
       — the frontend would otherwise have nothing to serve.
 
+- name: Assert the redacted log headers are plain header names
+  ansible.builtin.assert:
+    that:
+      - haproxy_log_redact_headers is sequence
+      - haproxy_log_redact_headers is not string
+      - haproxy_log_redact_headers is not mapping
+      - haproxy_log_redact_headers | length > 0
+      - haproxy_log_redact_headers | select('string') | list | length == haproxy_log_redact_headers | length
+      - haproxy_log_redact_headers | select('regex', '^[A-Za-z0-9-]+\Z') | list | length == haproxy_log_redact_headers | length
+    fail_msg: >-
+      haproxy_log_redact_headers must be a non-empty list of header names, each
+      matching ^[A-Za-z0-9-]+$ (they are placed unescaped in a regular
+      expression); got {{ haproxy_log_redact_headers }}
+
 - name: Assert routes are defined when backends are
   ansible.builtin.assert:
     that:
