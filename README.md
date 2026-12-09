@@ -17,8 +17,8 @@
 Setting up the same things on every server (a reverse proxy with TLS, a mail host, a VPN exit node,
 metrics and log agents, disk encryption that unlocks itself at boot) means a lot of copy-pasted
 tasks. This collection is those tasks as one role per job, each with its own variables and its own
-README. The roles are written for Debian and Ubuntu hosts (apt and systemd) and are what the owner
-runs on their own infrastructure, so expect them to fit that use first.
+README. The roles are written for Debian and Ubuntu hosts (apt and systemd) and are what I run
+on my own infrastructure, so expect them to fit that use first.
 
 ## Install and use
 
