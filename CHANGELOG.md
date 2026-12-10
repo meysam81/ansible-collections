@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/meysam81/ansible-collections/compare/v1.15.1...v1.16.0) (2026-12-10)
+
+
+### Features
+
+* **haproxy_config:** the request headers whose values are redacted in the log are configurable ([#175](https://github.com/meysam81/ansible-collections/issues/175)) ([7810e40](https://github.com/meysam81/ansible-collections/commit/7810e407dde25497ece9869f89703a7b86a0f00b))
+
+
+### Bug Fixes
+
+* **deps-security:** update dependency filelock to v4.3.0 [security] ([#170](https://github.com/meysam81/ansible-collections/issues/170)) ([30b3009](https://github.com/meysam81/ansible-collections/commit/30b300972616d3bdbc9f732e9359f07b39799b9c))
+
 ## [1.15.1](https://github.com/meysam81/ansible-collections/compare/v1.15.0...v1.15.1) (2026-12-08)
 
 
