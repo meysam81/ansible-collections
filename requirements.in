@@ -1,4 +1,4 @@
-ansible<15
+ansible<16
 ansible-doctor<9
 ansible-lint<27
 molecule<27
