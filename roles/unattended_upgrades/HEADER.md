@@ -22,6 +22,9 @@ window.
   - Security sources are marked `Snapshot: no` (deb822) or `[snapshot=no]`
     (one-line) in place, so security updates always install live. Mirrors and
     everything else in the sources files are left untouched.
+  - The role pins the snapshot and fetches its package lists before it returns,
+    so later roles in the play can install packages. It flushes handlers for
+    this, which also runs any handler an earlier role has pending.
   - The `-updates` origins are allowed only while the delay is active, so
     regular updates are either at least N days old or not installed at all.
   - Debian's `-updates` and `-backports` Release files expire after 7 days,

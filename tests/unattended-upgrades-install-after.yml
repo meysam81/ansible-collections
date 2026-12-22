@@ -1,0 +1,35 @@
+---
+# A later role in the same play must be able to install packages: the snapshot
+# is pinned and its package lists are fetched before the role ends, not by
+# handlers at the end of the play. Needs apt with snapshot support, and a host
+# the role never ran on. Checked in `tasks`: `post_tasks` run after the handlers.
+- name: Install a package right after unattended_upgrades
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: meysam81.general.unattended_upgrades
+      vars:
+        unattended_upgrades_timer_on_calendar: hourly
+        unattended_upgrades_reboot_window_enabled: true
+        unattended_upgrades_reboot_window_condition: "false"
+
+    - name: Read where apt would install a package from
+      ansible.builtin.command:
+        cmd: apt-cache policy libintl-perl
+      register: unattended_upgrades_test_policy
+      changed_when: false
+
+    - name: Assert the package comes from the snapshot
+      ansible.builtin.assert:
+        that: unattended_upgrades_test_policy.stdout is search('https?://snapshot\.')
+        fail_msg: "{{ unattended_upgrades_test_policy.stdout }}"
+
+    - name: Install the package
+      ansible.builtin.apt:
+        name: libintl-perl
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
