@@ -255,7 +255,7 @@ vmagent_user: vmagent
 #### Default value
 
 ```YAML
-vmagent_version: 1.155.0
+vmagent_version: 1.158.0
 ```
 
 ### vmagent_vmutils_url
