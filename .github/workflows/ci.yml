@@ -133,11 +133,11 @@ jobs:
       - name: Test installing a package right after unattended_upgrades
         if: matrix.role == 'unattended_upgrades'
         run: ansible-playbook tests/unattended-upgrades-install-after.yml -i localhost.yml
-      # The test above puts the apt-daily timers on an hourly schedule and
-      # restarts them. An overdue timer then fires within its random delay (up
-      # to ten minutes), and the unattended upgrade it starts holds the dpkg
-      # lock for longer than any apt task waits. Cancel the pending run and let
-      # a running one finish; the playbook below starts the timers again.
+      # The test above applies the role with an hourly schedule. Enabling the
+      # apt-daily timers fires both at once on a fresh runner, where they are
+      # overdue, and the unattended upgrade that starts holds the dpkg lock for
+      # minutes, longer than any apt task waits. Stop the timers and let the
+      # running services finish; the playbook below starts the timers again.
       - name: Keep the apt-daily timers out of the playbook's way
         if: matrix.role == 'unattended_upgrades'
         timeout-minutes: 30
