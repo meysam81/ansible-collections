@@ -46,6 +46,7 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+    lock_timeout: 300
   when: unattended_upgrades_reboot_window_enabled | bool and unattended_upgrades_reboot_window_kexec | bool
 
 - name: Read the installed apt version
