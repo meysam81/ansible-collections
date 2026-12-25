@@ -199,7 +199,7 @@
       ansible.builtin.assert:
         that:
           - zot_test_entrypoint.stat.islnk
-          - zot_test_entrypoint.stat.lnk_target is search('zot-2\.1\.23$')
+          - zot_test_entrypoint.stat.lnk_target == zot_bin_dir ~ '/zot-' ~ zot_version
       tags: zot
     - name: Run both restic jobs
       ansible.builtin.systemd:
