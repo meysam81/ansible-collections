@@ -3,7 +3,7 @@
 
 # Release to install. The binary and its sha256 come from the GitHub release.
 # renovate: github=project-zot/zot
-zot_version: "2.1.23"
+zot_version: "2.1.24"
 
 # Release asset architecture (amd64, arm64).
 zot_arch: "{{ (ansible_architecture | default('amd64')) | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }}"
