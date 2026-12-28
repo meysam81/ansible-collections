@@ -1,6 +1,6 @@
 collections:
   - name: community.general
-    version: ">=5.0.0,<14.0.0"
+    version: ">=14.1.0,<14.2.0"
   - name: hetzner.hcloud
     version: ">=6.0.0,<7.0.0"
 
