@@ -15,17 +15,7 @@
       dovecot_userdb_mode must be one of passwd_file, static_by_domain, static.
 
 - name: Validate user entries
-  ansible.builtin.assert:
-    that:
-      - item.name | length > 0
-      - item.name is regex('^[a-zA-Z0-9._%+-]+(@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})?$')
-      - item.password_hash | length > 0
-      - item.password_hash is regex('^\{[A-Z0-9-]+\}')
-    fail_msg: "Invalid user entry: {{ item }}"
-  loop: "{{ dovecot_users }}"
-  loop_control:
-    label: "{{ item.name | default('?') }}"
-  when: dovecot_users | length > 0
+  ansible.builtin.import_tasks: validate-users.yml
 
 - name: Ensure LMTP socket owner exists (postfix package creates the user)
   ansible.builtin.apt:

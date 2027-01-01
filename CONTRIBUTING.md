@@ -63,7 +63,7 @@ disposable machine: the Vagrant VM, or a container or VM of your own.
 
 CI runs `ansible-playbook playbook.yml -i localhost.yml -t <role>` on a GitHub runner, once per
 role, which changes the machine it runs on. Do not run that on a computer you care about. A few
-roles also have scripts in `tests/` that CI runs (`unattended_upgrades`, `haproxy_config`,
+roles also have scripts in `tests/` that CI runs (`unattended_upgrades`, `haproxy_config`, `dovecot`,
 `restic_backup`, `redis` and `nbde_hcloud_convert`); read `.github/workflows/ci.yml` for the exact
 commands. Some roles are left out of the CI matrix because they cannot run on a runner.
 
