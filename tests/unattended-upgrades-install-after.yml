@@ -13,8 +13,8 @@
         name: meysam81.general.unattended_upgrades
       vars:
         unattended_upgrades_timer_on_calendar: hourly
-        # A day of random delay keeps the overdue timers from starting the
-        # upgrade themselves here, so only the role can.
+        # A day of random delay makes it very unlikely that the overdue timers
+        # start the upgrade themselves here, so the role has to.
         unattended_upgrades_timer_random_delay_sec: 86400
         unattended_upgrades_reboot_window_enabled: true
         unattended_upgrades_reboot_window_condition: "false"

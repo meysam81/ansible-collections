@@ -75,7 +75,7 @@ window.
   - The role does not check the result: a run that failed, or that the unit
     skipped (on battery), is left to the timers.
   - Under the distro's schedule `APT::Periodic` runs each step once a day, so a
-    second apply the same day changes nothing.
+    second apply the same day does not repeat a step that succeeded.
   - A timer can still start one more run later, within its random delay of
     boot; normally nothing is left for it to upgrade.
   - `0` starts nothing and waits for nothing, as before this option existed.
