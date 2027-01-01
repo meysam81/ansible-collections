@@ -128,7 +128,9 @@ jobs:
       - name: Install the dependencies
         run: |
           ansible-galaxy collection install -r requirements.yml
-          ansible-galaxy collection install ./
+          # --force: the cache above holds an earlier build of this collection
+          # at the same version, which would otherwise be the one tested.
+          ansible-galaxy collection install --force ./
       # Before the playbook: only the first run on a host fetches the snapshot.
       - name: Test installing a package right after unattended_upgrades
         if: matrix.role == 'unattended_upgrades'
