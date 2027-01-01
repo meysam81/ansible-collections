@@ -1,0 +1,19 @@
+---
+# assert always prints its result, loop item included, at every verbosity.
+# The loop therefore walks indexes, never the entries: looping over the
+# entries would print each password_hash on every run.
+- name: Validate user entries
+  ansible.builtin.assert:
+    that:
+      - dovecot_users[item].name | length > 0
+      - dovecot_users[item].name is regex('^[a-zA-Z0-9._%+-]+(@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})?$')
+      - dovecot_users[item].password_hash | length > 0
+      - dovecot_users[item].password_hash is regex('^\{[A-Z0-9-]+\}')
+    fail_msg: >-
+      Invalid entry dovecot_users[{{ item }}]
+      ({{ dovecot_users[item].name | default('?') }}):
+      name must be a login or an email address, and password_hash must
+      start with its scheme in braces.
+  loop: "{{ range(dovecot_users | length) | list }}"
+  loop_control:
+    label: "{{ dovecot_users[item].name | default('?') }}"
