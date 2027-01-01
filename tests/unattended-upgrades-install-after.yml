@@ -13,8 +13,27 @@
         name: meysam81.general.unattended_upgrades
       vars:
         unattended_upgrades_timer_on_calendar: hourly
+        # A day of random delay makes it very unlikely that the overdue timers
+        # start the upgrade themselves here, so the role has to.
+        unattended_upgrades_timer_random_delay_sec: 86400
         unattended_upgrades_reboot_window_enabled: true
         unattended_upgrades_reboot_window_condition: "false"
+
+    # Overdue apt-daily timers start the unattended upgrade at a random moment
+    # after boot, and it holds the dpkg lock for minutes. The role must run it
+    # to the end itself, so it cannot start under a later apt task.
+    - name: Read the unattended upgrade runs that finished since the play began
+      ansible.builtin.command:
+        cmd: >-
+          journalctl --since @{{ ansible_facts['date_time']['epoch'] }} --output cat
+          UNIT=apt-daily-upgrade.service JOB_TYPE=start JOB_RESULT=done
+      register: unattended_upgrades_test_runs
+      changed_when: false
+
+    - name: Assert the role ran the unattended upgrade to the end
+      ansible.builtin.assert:
+        that: unattended_upgrades_test_runs.stdout_lines | length > 0
+        fail_msg: apt-daily-upgrade.service did not finish a run during the role
 
     - name: Read where apt would install a package from
       ansible.builtin.command:

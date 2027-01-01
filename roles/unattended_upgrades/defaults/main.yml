@@ -152,6 +152,14 @@ unattended_upgrades_timer_on_calendar: ""
 # well under the period.
 unattended_upgrades_timer_random_delay_sec: 600
 
+# The role runs apt-daily and apt-daily-upgrade itself before it returns, so
+# a pending unattended upgrade holds the dpkg lock inside the role, not under
+# a later apt task. This is the most it waits, in seconds; it fails when they
+# take longer. Upgrades then install when the play runs, and can reboot the
+# host mid-play when unattended_upgrades_automatic_reboot is on. 0 starts
+# nothing and waits for nothing.
+unattended_upgrades_apt_daily_wait_sec: 1800
+
 # ── APT::Periodic (apt-daily / apt-daily-upgrade timers) ───────────────────
 # Interval values are days, or with an s/m/h/d suffix, or "always".
 unattended_upgrades_periodic_enable: true

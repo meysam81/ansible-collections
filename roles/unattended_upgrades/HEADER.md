@@ -61,6 +61,24 @@ window.
   instead of up to a day later. `APT::Periodic` intervals then default to
   `always`, since `apt.systemd.daily` skips runs younger than its interval.
 - Ensures `apt-daily.timer` and `apt-daily-upgrade.timer` are enabled.
+- **Runs `apt-daily` and `apt-daily-upgrade` before it returns**: overdue
+  timers, as on a fresh host, start the unattended upgrade at a random moment
+  after boot, and it holds the dpkg lock for minutes, longer than a later apt
+  task waits. So every apply starts both services itself (joining a run a timer
+  already started) and waits up to `unattended_upgrades_apt_daily_wait_sec`
+  (default 30 minutes), failing when they take longer. It applies its timer
+  changes first, flushing handlers as above.
+  - Upgrades then install when the play runs, on every host of a batch at once,
+    not at the timers' staggered time: use `serial` to spread them.
+  - With `unattended_upgrades_automatic_reboot` on, the upgrade can reboot the
+    host mid-play, which fails the play for that host.
+  - The role does not check the result: a run that failed, or that the unit
+    skipped (on battery), is left to the timers.
+  - Under the distro's schedule `APT::Periodic` runs each step once a day, so a
+    second apply the same day does not repeat a step that succeeded.
+  - A timer can still start one more run later, within its random delay of
+    boot; normally nothing is left for it to upgrade.
+  - `0` starts nothing and waits for nothing, as before this option existed.
 - Every feature is reversible: disabling it removes its files and units.
 
 ### Daily flow
@@ -339,6 +357,7 @@ Defaults follow unattended-upgrades and apt upstream except where noted.
 |----------|---------|-------------|
 | `unattended_upgrades_timer_on_calendar` | `""` | systemd `OnCalendar` for `apt-daily.timer` and `apt-daily-upgrade.timer`, e.g. `hourly`. Empty keeps the distro's schedule. |
 | `unattended_upgrades_timer_random_delay_sec` | `600` | `RandomizedDelaySec` for both timers when the schedule is overridden. |
+| `unattended_upgrades_apt_daily_wait_sec` | `1800` | The role runs `apt-daily` and `apt-daily-upgrade` itself before it returns; this is the most it waits, in seconds. `0` starts nothing and waits for nothing. |
 
 ### APT::Periodic
 

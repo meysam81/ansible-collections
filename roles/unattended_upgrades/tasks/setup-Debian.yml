@@ -9,6 +9,7 @@
       - unattended_upgrades_reboot_window_random_delay_sec | int < unattended_upgrades_reboot_window_duration_sec | int
       - unattended_upgrades_reboot_window_enabled | bool or not unattended_upgrades_reboot_window_kexec | bool
       - unattended_upgrades_reboot_window_enabled | bool or unattended_upgrades_reboot_window_trigger | length == 0
+      - unattended_upgrades_apt_daily_wait_sec | string is match('^[0-9]+$')
     fail_msg: >-
       unattended_upgrades_origins_patterns is required on
       {{ ansible_facts['distribution'] }} (only Debian and Ubuntu have
@@ -19,7 +20,8 @@
       unattended_upgrades_reboot_window_random_delay_sec must be shorter than
       unattended_upgrades_reboot_window_duration_sec;
       unattended_upgrades_reboot_window_kexec needs the reboot window;
-      unattended_upgrades_reboot_window_trigger needs the reboot window.
+      unattended_upgrades_reboot_window_trigger needs the reboot window;
+      unattended_upgrades_apt_daily_wait_sec must be a whole number of seconds.
     quiet: true
 
 - name: Install unattended-upgrades
@@ -303,3 +305,35 @@
         - /usr/local/sbin/reboot-if-required
         - "{{ _unattended_upgrades_reboot_status_dir }}"
       notify: Reload systemd daemon
+
+# Overdue apt-daily timers, as on a fresh host, start the unattended upgrade at
+# a random moment within RandomizedDelaySec of boot, and it holds the dpkg lock
+# for minutes, longer than a later apt task waits. So the role runs both
+# services now and returns when they are done.
+- name: Run apt-daily and the unattended upgrade before returning
+  when: unattended_upgrades_apt_daily_wait_sec | int > 0 and not ansible_check_mode
+  block:
+    # A daemon-reload or timer restart can start the services too: do both
+    # now, not at the end of the play, so the wait covers it.
+    - name: Apply the timer changes before running apt-daily
+      ansible.builtin.meta: flush_handlers
+
+    # Joins a run a timer has already started. Not reported as a change: the
+    # upgrade is the timers' work, brought forward.
+    - name: Start apt-daily and the unattended upgrade
+      ansible.builtin.command: # noqa: command-instead-of-module
+        cmd: systemctl start --no-block apt-daily.service apt-daily-upgrade.service
+      changed_when: false
+
+    # A start queued behind apt-daily.service reads inactive but has a job, so
+    # the job counts too. The result of the run is not checked.
+    - name: Wait for them, at most unattended_upgrades_apt_daily_wait_sec seconds
+      ansible.builtin.command: # noqa: command-instead-of-module
+        cmd: systemctl show --property ActiveState,Job apt-daily.service apt-daily-upgrade.service
+      register: unattended_upgrades_apt_daily_jobs
+      until: >-
+        unattended_upgrades_apt_daily_jobs is succeeded and
+        unattended_upgrades_apt_daily_jobs.stdout is not search('(?m)^(ActiveState=activating|Job=.+)$')
+      retries: "{{ (unattended_upgrades_apt_daily_wait_sec | int / 10) | round(0, 'ceil') | int }}"
+      delay: 10
+      changed_when: false
