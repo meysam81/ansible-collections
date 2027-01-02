@@ -12,6 +12,9 @@ env:
   ANSIBLE_FORCE_COLOR: "1"
   PY_COLORS: "1"
 
+# Every job names the token permissions it needs.
+permissions: {}
+
 jobs:
   trivy:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
@@ -28,6 +31,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Cache trivy db
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -55,11 +60,15 @@ jobs:
   discover-roles:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       roles: ${{ steps.roles.outputs.roles }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - id: roles
         name: Discover testable roles
         env:
@@ -96,6 +105,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Check ansible
         run: ansible --version
       # The playbook deploys the reboot-if-required script but never runs it.
@@ -140,7 +151,9 @@ jobs:
         if: matrix.role == 'unattended_upgrades'
         run: ansible-playbook tests/unattended-upgrades-install-after.yml -i localhost.yml
       - name: Ansible playbook
-        run: ansible-playbook playbook.yml -i localhost.yml -t ${{ matrix.role }}
+        env:
+          ROLE: ${{ matrix.role }}
+        run: ansible-playbook playbook.yml -i localhost.yml -t "$ROLE"
       # Needs restic, which the role installs, and the python that ships ansible.
       - name: Test the restic_backup jobs
         if: matrix.role == 'restic_backup'
@@ -164,6 +177,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Test the first-boot guard script
         run: tests/nbde-first-boot-wait.test.sh
       - name: Test the first-boot tasks
@@ -199,34 +214,42 @@ jobs:
       - release-please
     if: needs.release-please.outputs.releases_created == 'true'
     runs-on: ubuntu-latest
+    # The environment releases its secrets only to runs on main.
+    environment: galaxy
     permissions:
       contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ needs.release-please.outputs.tag_name }}
       - name: Build collection
         run: ansible-galaxy collection build
       - id: publish
         name: Publish to Ansible Galaxy
         env:
-          ANSIBLE_GALAXY_TOKEN: ${{ secrets.ANSIBLE_GALAXY_TOKEN }}
+          # ansible-galaxy reads the token from here, so it is on no command line.
+          ANSIBLE_GALAXY_SERVER_LIST: galaxy
+          ANSIBLE_GALAXY_SERVER_GALAXY_URL: https://galaxy.ansible.com/
+          ANSIBLE_GALAXY_SERVER_GALAXY_TOKEN: ${{ secrets.ANSIBLE_GALAXY_TOKEN }}
         run: |
           namespace="$(yq -r .namespace galaxy.yml)"
           name="$(yq -r .name galaxy.yml)"
           version="$(yq -r .version galaxy.yml)"
 
-          ansible-galaxy collection publish \
-            "$namespace-$name-$version.tar.gz" \
-            --token "$ANSIBLE_GALAXY_TOKEN"
+          ansible-galaxy collection publish "$namespace-$name-$version.tar.gz"
 
   ansible-lint:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Run ansible-lint
         uses: ansible/ansible-lint@3ac7c75dc4f0c963abae154a396e94d7c5328bdb # main
         with:
