@@ -223,7 +223,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          # Fully qualified: a bare name would check out a branch of that name first.
+          ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
       - name: Build collection
         run: ansible-galaxy collection build
       - id: publish
